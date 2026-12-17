@@ -1,0 +1,21 @@
+# FreshVision AI - Python Dependencies (Python 3.10+)
+# Deep Learning & Computer Vision
+tensorflow>=2.15.0,<2.19.0
+opencv-python>=4.8.0
+pillow>=10.0.0
+numpy>=1.24.0,<2.1.0
+
+# Data & Machine Learning Metrics
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Visualization & Web Dashboard
+streamlit>=1.32.0
+matplotlib>=3.8.0
+plotly>=5.18.0
+
+# PDF Report Generation
+reportlab>=4.0.0
+
+# Testing
+pytest>=8.0.0

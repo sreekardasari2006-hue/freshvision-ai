@@ -1,0 +1,20 @@
+# Datasets & Caches (large local files excluded from GitHub)
+dataset/
+raw__dataset/
+raw_dataset/
+.keras_cache/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime logs, accounts DB, and generated reports
+reports/*.db
+reports/*.csv
+reports/*.pdf
+
+# Virtual environments & OS files
+venv/
+.venv/
+.DS_Store
+Thumbs.db

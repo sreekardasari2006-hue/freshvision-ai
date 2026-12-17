@@ -1,0 +1,46 @@
+{
+  "trained_at": "2026-12-16T17:24:00",
+  "architecture": "MobileNetV2",
+  "image_size": [
+    224,
+    224
+  ],
+  "class_names": [
+    "freshapples",
+    "freshbanana",
+    "freshbittergourd",
+    "freshcapsicum",
+    "freshcucumber",
+    "freshokra",
+    "freshoranges",
+    "freshpotato",
+    "freshtomato",
+    "rottenapples",
+    "rottenbanana",
+    "rottenbittergourd",
+    "rottencapsicum",
+    "rottencucumber",
+    "rottenokra",
+    "rottenoranges",
+    "rottenpotato",
+    "rottentomato"
+  ],
+  "history": {
+    "accuracy": [
+      0.8692,
+      0.9345
+    ],
+    "loss": [
+      0.3994,
+      0.1846
+    ],
+    "val_accuracy": [
+      0.9459,
+      0.9589
+    ],
+    "val_loss": [
+      0.1526,
+      0.1194
+    ]
+  }
+}
