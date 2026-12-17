@@ -15,13 +15,6 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from modules.auth import (
-    AuthError,
-    UserAccount,
-    authenticate_user,
-    init_auth_db,
-    register_user,
-)
 from modules.dashboard import (
     clear_inspection_history,
     compute_dashboard_metrics,
@@ -64,7 +57,6 @@ st.set_page_config(
 )
 
 ensure_project_directories()
-init_auth_db()
 
 CUSTOM_CSS = """
 <style>
@@ -322,7 +314,6 @@ def init_session_state() -> None:
     """Initialize required Streamlit session state variables."""
     defaults: dict[str, Any] = {
         "nav_page": "Home",
-        "current_user": None,
         "last_inspection": None,
         "pending_upload_bytes": None,
         "pending_upload_name": None,
@@ -330,118 +321,6 @@ def init_session_state() -> None:
     for key, val in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = val
-
-
-def complete_user_login(user: UserAccount) -> None:
-    """Persist authenticated account in session state."""
-    st.session_state["current_user"] = user
-    st.session_state["nav_page"] = "Home"
-
-
-def sign_out_user() -> None:
-    """Clear active user session cleanly."""
-    st.session_state["current_user"] = None
-    st.session_state["nav_page"] = "Home"
-
-
-def render_auth_portal(model_status: dict[str, Any], supported_foods: list[str]) -> None:
-    """Render an elegant Sign In / Create Account entry screen."""
-    col_brand, col_form = st.columns([1.15, 0.95], gap="large")
-
-    with col_brand:
-        hero_col1, hero_col2 = st.columns([0.18, 0.82])
-        with hero_col1:
-            if LOGO_PATH.is_file():
-                st.image(str(LOGO_PATH), width=96)
-        with hero_col2:
-            st.markdown(
-                """
-                <div class="fv-hero" style="margin-bottom:14px;">
-                    <h1>FreshVision AI</h1>
-                    <p>Check Freshness. Ensure Quality. — Intelligent Produce Screening & Explainable AI</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        st.markdown(
-            f"""
-            <div class="fv-auth-feature">
-                <b style="color:#0F4C5C;">1. Instant CNN Quality Inspection</b><br/>
-                <span style="color:#475569;font-size:0.93rem;">
-                    Identifies {len(supported_foods)} produce categories and classifies <b>FRESH</b> vs <b>ROTTEN</b>
-                    with MobileNetV2 transfer learning.
-                </span>
-            </div>
-            <div class="fv-auth-feature">
-                <b style="color:#0F4C5C;">2. Clear & Clarified Visual Explanations</b><br/>
-                <span style="color:#475569;font-size:0.93rem;">
-                    Inspect Grad-CAM attention heatmaps side by side with plain-language reasoning,
-                    confidence scores, and storage guidance.
-                </span>
-            </div>
-            <div class="fv-auth-feature">
-                <b style="color:#0F4C5C;">3. Live Dashboard & PDF/CSV Reports</b><br/>
-                <span style="color:#475569;font-size:0.93rem;">
-                    Track inspection analytics per account and export branded ReportLab PDF & Pandas CSV reports.
-                </span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(f'<div class="fv-disclaimer">{FOOD_SAFETY_DISCLAIMER}</div>', unsafe_allow_html=True)
-
-    with col_form:
-        st.markdown('<div class="fv-card">', unsafe_allow_html=True)
-        st.subheader("Account Portal")
-        st.caption("Sign in to your account or register a new FreshVision AI account to begin.")
-
-        tab_login, tab_register = st.tabs(["Sign In", "Create Account"])
-
-        with tab_login:
-            with st.form("login_form", clear_on_submit=False):
-                identifier = st.text_input("Username or Email", placeholder="e.g. alex_student")
-                password = st.text_input("Password", type="password", placeholder="Enter your password")
-                submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
-            if submitted:
-                try:
-                    user = authenticate_user(identifier, password)
-                    complete_user_login(user)
-                    st.rerun()
-                except AuthError as exc:
-                    st.error(str(exc))
-
-        with tab_register:
-            with st.form("register_form", clear_on_submit=False):
-                reg_name = st.text_input("Full Name", placeholder="e.g. Priya Sharma")
-                reg_user = st.text_input("Username", placeholder="e.g. priya_s (3–24 chars, letters/numbers/_)")
-                reg_email = st.text_input("Email Address", placeholder="e.g. priya@college.edu")
-                reg_role = st.selectbox("Role", ["Student", "Quality Inspector", "Faculty Reviewer", "Guest"])
-                reg_pass = st.text_input("Password", type="password", placeholder="Minimum 6 characters")
-                reg_pass2 = st.text_input("Confirm Password", type="password", placeholder="Re-enter password")
-                reg_submitted = st.form_submit_button("Create Account & Sign In", type="primary", use_container_width=True)
-            if reg_submitted:
-                if reg_pass != reg_pass2:
-                    st.error("Passwords do not match. Please re-enter them.")
-                else:
-                    try:
-                        user = register_user(
-                            username=reg_user,
-                            full_name=reg_name,
-                            email=reg_email,
-                            password=reg_pass,
-                            role=reg_role,
-                        )
-                        complete_user_login(user)
-                        st.rerun()
-                    except AuthError as exc:
-                        st.error(str(exc))
-
-        if model_status["ready"]:
-            st.caption(f"System ready: {len(model_status['class_names'])} trained classes loaded.")
-        else:
-            st.caption("Model not trained yet — login still lets you explore setup & analytics.")
-        st.markdown("</div>", unsafe_allow_html=True)
 
 
 def render_missing_model_guide() -> None:
@@ -514,8 +393,7 @@ def run_full_inspection(image_bytes: bytes, image_name: str) -> dict[str, Any] |
     inspection_id = generate_inspection_id()
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     focus_region = gradcam.focus_region if gradcam else "N/A"
-    user: UserAccount | None = st.session_state.get("current_user")
-    inspected_by = user.username if user else "anonymous"
+    inspected_by = "public"
 
     record_inspection(
         inspection_id=inspection_id,
@@ -620,7 +498,6 @@ def render_inspection_results(result: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 def page_home(supported_foods: list[str], model_status: dict[str, Any]) -> None:
     """Elegant Home landing screen with quick inspection, live quality overview, and workflow."""
-    user: UserAccount | None = st.session_state.get("current_user")
     metrics_data = load_json_if_exists(METRICS_PATH)
     history_df = load_inspection_history()
     dash_metrics = compute_dashboard_metrics(history_df)
@@ -635,7 +512,7 @@ def page_home(supported_foods: list[str], model_status: dict[str, Any]) -> None:
         if model_status["ready"]
         else "Model Setup Required"
     )
-    greeting = f"Welcome back, {user.full_name}" if user else "Welcome to FreshVision AI"
+    greeting = "Welcome to FreshVision AI"
 
     col_logo, col_hero = st.columns([0.14, 0.86])
     with col_logo:
@@ -955,24 +832,10 @@ def page_gradcam() -> None:
 
 def page_dashboard() -> None:
     """Interactive inspection analytics dashboard backed by reports/inspection_history.csv."""
-    user: UserAccount | None = st.session_state.get("current_user")
     st.title("Quality Inspection Dashboard")
     st.caption("Real-time analytics aggregated from logged inspections in `reports/inspection_history.csv`.")
 
-    full_df = load_inspection_history()
-    if user and not full_df.empty and "inspected_by" in full_df.columns:
-        scope = st.radio(
-            "Filter Inspections",
-            ["All Accounts", f"My Inspections (@{user.username})"],
-            horizontal=True,
-        )
-        history_df = (
-            full_df[full_df["inspected_by"] == user.username].reset_index(drop=True)
-            if scope.startswith("My")
-            else full_df
-        )
-    else:
-        history_df = full_df
+    history_df = load_inspection_history()
 
     metrics = compute_dashboard_metrics(history_df)
 
@@ -1133,9 +996,6 @@ def page_about() -> None:
         """
         ### System Architecture Workflow
         ```
-        [Account Login (modules/auth.py)] ──► SQLite PBKDF2 Auth
-                │
-                ▼
         [Uploaded JPG/PNG Image]
                 │
                 ▼
@@ -1155,7 +1015,6 @@ def page_about() -> None:
     st.markdown(
         """
         ### Module Breakdown
-        - **`modules/auth.py`**: Local SQLite account registration/login with salted PBKDF2-SHA256 hashing.
         - **`modules/preprocessing.py`**: Validates JPG/JPEG/PNG files, fixes camera EXIF orientation, computes blur and brightness quality warnings, resizes to `224x224`, and normalizes pixels for MobileNetV2.
         - **`train_model.py` & `evaluate_model.py`**: Trains a two-stage MobileNetV2 transfer learning model with data augmentation, saves `freshness_model.keras`, and records real confusion matrix and classification metrics.
         - **`modules/prediction.py`**: Parses joint `(food, freshness)` probabilities, aggregates food confidence, and flags uncertain/unsupported images rather than forcing guesses.
@@ -1175,29 +1034,11 @@ def main() -> None:
     model_status = check_model_artifacts()
     supported_foods = get_supported_foods(model_status.get("class_names"))
 
-    current_user: UserAccount | None = st.session_state.get("current_user")
-    if current_user is None:
-        render_auth_portal(model_status, supported_foods)
-        return
-
     with st.sidebar:
         if LOGO_PATH.is_file():
             st.image(str(LOGO_PATH), width=74)
         st.markdown("## FreshVision AI")
         st.caption("Check Freshness. Ensure Quality.")
-
-        st.markdown(
-            f"""
-            <div class="fv-user-card">
-                <div style="font-weight:700;font-size:0.98rem;">{current_user.full_name}</div>
-                <div style="font-size:0.82rem;opacity:0.88;">@{current_user.username} • {current_user.role}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if st.button("Sign Out", use_container_width=True):
-            sign_out_user()
-            st.rerun()
 
         st.markdown("---")
         selected_page = st.radio(
